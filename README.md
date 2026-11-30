@@ -59,7 +59,7 @@ Each label carries a coding source (`funder-label`, `LLM-coded`, `human-coded`),
 
 ### Where to check a number
 
-- A grant: its `source_url` in `data/processed/grants_classified.csv` (Coefficient links to the individual grant page; SFF, LTFF and FLI link to the list page; search for the recipient).
+- A grant: its `source_url` in `data/processed/grants_classified.csv` (Coefficient took its individual grant pages down in 2026, so its grants link to its funds page, except the recovered ones, which link to their archived Open Philanthropy page; SFF, LTFF and FLI link to the list page; search for the recipient).
 - Why it has its category: `coding_source`, `rationale` and `question_id` in the same file; the question and the author's answer in `data/manual/decisions.md`.
 - Funding totals by category: `data/processed/grants_by_category.csv` (split grants appear once per category with `amount_usd_share`).
 - That nothing got lost on the way: `tests/test_data_integrity.py` checks that the processed Coefficient and LTFF tables add up to the raw downloads, that every hand code is applied, and that the site data has every grant with an amount (one Coefficient investment, Impossible Foods 2016, has no stated amount).

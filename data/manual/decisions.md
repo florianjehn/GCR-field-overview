@@ -169,7 +169,7 @@ Author reviewed the 1 Dec 2025 team page. Still listed but no longer working the
 
 - R1 Good Ancestors Policy (Coefficient 2024 "Global Catastrophic Risks Advocacy", SFF 2024 and 2026): author: "Good Ancestor mostly does AI, classify them as CLTR". General x-risk -> AI. Its staff-page focus was already "AI or bio".
 - R2 Effective Institutions Project (SFF 2024-2026 general support): author: "mostly does donor advisement now, reclassify". General x-risk -> EA & community, the same rule as Longview general support (Q12). Coefficient's 2024 "AI Governance Work" grant stays AI (stated purpose).
-- Source URL of Coefficient grant 36537 (ALLFED Australia, "Food System Resilience Initiatives", 2026): the URL in Coefficient's own index does not load (reported by the author). Overridden in data/manual/source_url_overrides.csv to the grant database; the correct page could not be checked because the site blocks scripts.
+- Source URL of Coefficient grant 36537 (ALLFED Australia, "Food System Resilience Initiatives", 2026): the URL in Coefficient's own index does not load (reported by the author). Overridden in data/manual/source_url_overrides.csv to the grant database; the correct page could not be checked because the site blocks scripts. Superseded on 2026-11-30, see below.
 
 ## Naming and scope (2026-11-26)
 
@@ -206,3 +206,7 @@ Author reviewed the 1 Dec 2025 team page. Still listed but no longer working the
 - 28 GCR-related grants (2017–2025, $9.4M) were added after the author reviewed each one ("yes this is fine" to all proposals). Codes in `coefficient_archived_codes.csv`, source link = archived page, funder name "Coefficient Giving (Open Philanthropy)". Notable: Rutgers 2017 and Synonym Bio's 2023 gas-fermentation food contract ($30k, filed by the funder under biosecurity) -> abrupt sunlight reduction & infrastructure collapse (resilient food); George Washington University and University of Maryland national security fellowships and the Operation Warp Speed memoir -> Bio per the funder's label; Cate Hall career transition AI/Bio 50/50; Arcadia Impact London AI/EA & community 50/50; EA group and book grants -> EA & community.
 - Effect 2015–2025: abrupt sunlight reduction & infrastructure collapse $14.1M -> $17.1M (0.9 % -> 1.1 % of GCR funding); GCR outside AI and bio $69.6M -> $72.5M; AI +$3.1M, Bio +$2.3M.
 - Not verifiable (never archived, no amount): MATS "General Support", Max Henderson "Career Transition", David Manheim "Research on Existential Risk from Infectious Disease". Left out.
+
+## Grant links (2026-11-30)
+
+- Author: many grant links on the funding page went to 404; "make sure these actually work", and where none works, "just link to general funding page". Checked every link in a browser. Coefficient Giving has taken all individual grant pages down: all 3,065 /grants/ URLs in its own search index return 404. They now go to https://coefficientgiving.org/funds/ (one prefix rule in data/manual/source_url_overrides.csv, which replaces the single-grant override for 36537). Unchanged: SFF, LTFF and FLI links (list pages, all load) and the 28 archived Open Philanthropy grant pages on web.archive.org (load, though the Wayback Machine is slow and rate-limits scripts).

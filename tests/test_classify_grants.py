@@ -148,20 +148,23 @@ def test_explode_categories_conserves_amount():
     assert long.loc[long["category"] == "Bio", "amount_usd_share"].item() == 25.0
 
 
-def test_url_override_replaces_only_matching_grant():
+def test_url_override_replaces_only_matching_prefix():
     """
-    Tests that a URL override hits the same funder and grant id only.
+    Tests that a URL override hits URLs under its prefix only and leaves
+    other and missing URLs alone.
     """
     grants = pd.DataFrame(
+        {"source_url": ["https://a.org/grants/x/", "https://a.org/funds/", None]}
+    )
+    overrides = pd.DataFrame(
         {
-            "funder": ["A", "A", "B"],
-            "grant_id": [1, 2, "1"],
-            "source_url": ["old1", "old2", "oldB"],
+            "url_prefix": ["https://a.org/grants/"],
+            "source_url": ["https://a.org/funds/"],
         }
     )
-    overrides = pd.DataFrame({"funder": ["A"], "grant_id": [1], "source_url": ["new"]})
     fixed = apply_url_overrides(grants, overrides)
-    assert fixed["source_url"].tolist() == ["new", "old2", "oldB"]
+    assert fixed["source_url"].iloc[:2].tolist() == ["https://a.org/funds/"] * 2
+    assert pd.isna(fixed["source_url"].iloc[2])
 
 
 def test_matching_pledges_are_counted_in_amount():

@@ -305,25 +305,20 @@ def clear_out_of_scope_activity(long):
 
 def apply_url_overrides(grants, overrides):
     """
-    Replaces source URLs that do not load with a working page.
+    Replaces source URLs that no longer load with the funder's general page.
+    A grant is hit when its URL starts with an override's url_prefix.
 
     Arguments:
         grants (pandas.DataFrame): classified grants of all funders
-        overrides (pandas.DataFrame): rows with funder, grant_id and source_url
+        overrides (pandas.DataFrame): rows with url_prefix and source_url
 
     Returns:
         pandas.DataFrame: grants with the overridden URLs.
     """
     fixed = grants.copy()
-    keys = fixed["funder"] + "|" + fixed["grant_id"].astype(str)
-    new_urls = dict(
-        zip(
-            overrides["funder"] + "|" + overrides["grant_id"].astype(str),
-            overrides["source_url"],
-        )
-    )
-    hit = keys.isin(new_urls)
-    fixed.loc[hit, "source_url"] = keys[hit].map(new_urls)
+    for prefix, new_url in zip(overrides["url_prefix"], overrides["source_url"]):
+        hit = fixed["source_url"].fillna("").str.startswith(prefix)
+        fixed.loc[hit, "source_url"] = new_url
     return fixed
 
 

@@ -1,2 +1,2 @@
-funder,grant_id,source_url,note
-Coefficient Giving (Open Philanthropy),36537,https://coefficientgiving.org/funds/,"The grant page URL in the funder's index (/grants/food-system-resilience-initiatives/) does not load (reported by the author 2026-11-26); links to the grant database instead, search for ALLFED Australia"
+url_prefix,source_url,checked,note
+https://coefficientgiving.org/grants/,https://coefficientgiving.org/funds/,2026-11-30,"Coefficient Giving took its individual grant pages down: every /grants/ URL in its own search index returns 404 (all checked in a browser 2026-11-30). Links go to its funds page instead; archived Open Philanthropy pages (web.archive.org) still load and are kept."
