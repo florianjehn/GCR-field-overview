@@ -9,6 +9,7 @@ It covers grant funding from four funders, the main GCR organizations (founding,
 ```bash
 uv sync
 uv run python3 -m src.coefficient_grants   # download Coefficient Giving grants
+uv run python3 -m src.op_archive           # old Open Philanthropy grants the new database dropped (Wayback Machine)
 uv run python3 -m src.sff_grants           # download SFF recommendations
 uv run python3 -m src.ltff_grants          # download LTFF grants
 uv run python3 -m src.fli_grants           # download FLI grants
@@ -29,7 +30,7 @@ Downloads are dated (`data/raw/`) so results can be reproduced from the same sna
 
 | Funder | Source | Grants | Years | Notes |
 |---|---|---|---|---|
-| Coefficient Giving (formerly Open Philanthropy) | Public Algolia search index behind [coefficientgiving.org/funds](https://coefficientgiving.org/funds/) (the site has no CSV export and blocks scripts; the index is what every browser loads) | 3,067 | 2012–2026 | Complete per the index's own counts. Each grant links to its page. |
+| Coefficient Giving (formerly Open Philanthropy) | Public Algolia search index behind [coefficientgiving.org/funds](https://coefficientgiving.org/funds/) (the site has no CSV export and blocks scripts; the index is what every browser loads) | 3,067 + 28 | 2012–2026 | Complete per the index's own counts, but the index lacks some grants the old Open Philanthropy site listed (e.g. the 2017 Rutgers nuclear winter grant). [`src/op_archive.py`](src/op_archive.py) recovers them from archived copies of the old site; 28 GCR-related ones are added, coded by the author and linked to their archived page ([`coefficient_archived_codes.csv`](data/manual/coefficient_archived_codes.csv)). |
 | Survival and Flourishing Fund (SFF) | [survivalandflourishing.fund/recommendations](https://survivalandflourishing.fund/recommendations) | 586 | 2019–2026 | Recommendations, not confirmed payouts. Matching pledges (‡, paid only if the recipient raises matching funds) are counted in the amounts since 2026-11-26 and also shown separately in `matching_pledge_usd`. Sum $214M ≈ SFF's own "~$216MM". |
 | Long-Term Future Fund (LTFF) | JSON embedded in [funds.effectivealtruism.org/grants](https://funds.effectivealtruism.org/grants) | 700 | 2017–2026 | Published grants only; totals are a lower bound (e.g. 2023: $5.2M here vs. higher reported payouts). |
 | Future of Life Institute (FLI) | [futureoflife.org/grant-program/…](https://futureoflife.org/our-work/grantmaking-work/) programme pages | 147 | 2015–2025 | Yearly pages "highlight some" grants, so a lower bound. Some award years are inferred (`data/manual/fli_programs.csv`). |
@@ -41,7 +42,7 @@ Every grant gets two labels:
 - Hazard category: AI, Bio, Abrupt sunlight reduction & infrastructure collapse (catastrophes that block out the sun or knock out infrastructure: nuclear war, large volcanic eruptions, asteroids, space weather, plus food and infrastructure resilience; called "Classic GCR" until 2026-11-26), General x-risk (cross-cutting), Geoengineering, Climate, plus categories excluded from GCR totals: Forecasting (generic forecasting, excluded since 2026-11-26), EA & community, Not GCR, Regrant (money passed to another fund whose grants are counted there), Duplicate (same money already counted under another funder) and Unknown. A grant can be split, e.g. `AI=0.5;Bio=0.5`.
 - Activity (GCR-relevant grants only): Research, Policy & advocacy, Field-building & education, Other (operations, media, regranting), Unknown. The website calls grants outside the GCR categories or with unknown activity "Unknown/not assessed".
 
-Each label carries a coding source (`funder-label`, `LLM-coded`, `human-coded`), a confidence and a rationale, in `data/processed/grants_classified.csv`. For the hazard category, 2,707 grants follow the funder label, 1,406 are LLM-coded and 387 human-coded. For the activity, 2,047 are LLM-coded and 174 human-coded.
+Each label carries a coding source (`funder-label`, `LLM-coded`, `human-coded`), a confidence and a rationale, in `data/processed/grants_classified.csv`. For the hazard category, 2,707 grants follow the funder label, 1,401 are LLM-coded and 420 human-coded. For the activity, 2,020 are LLM-coded and 171 human-coded.
 
 ### Steps
 
@@ -69,20 +70,20 @@ Headline metrics over 2015–2025 (nominal USD, Coefficient + SFF + LTFF + FLI, 
 
 | Scenario | Abrupt sunlight reduction & infrastructure collapse total ($M) | Its share of GCR funding | All GCR outside AI and bio per year 2023–25 ($M) | AI share 2025 |
 |---|---|---|---|---|
-| Baseline | 14.1 | 0.9 % | 5.6 | 86 % |
-| Multi-hazard orgs (CSER, FHI, GCRI, …) counted as abrupt sunlight reduction & infrastructure collapse | 38.4 | 2.5 % | 5.6 | 86 % |
-| Climate + geoengineering counted as abrupt sunlight reduction & infrastructure collapse | 30.3 | 2.0 % | 5.6 | 86 % |
-| All Unknown money assumed abrupt sunlight reduction & infrastructure collapse | 36.3 | 2.4 % | 9.7 | 86 % |
-| All three together (most generous) | 76.8 | 5.0 % | 9.7 | 86 % |
-| Longview general support counted as General x-risk | 14.1 | 0.9 % | 12.6 | 86 % |
-| Student x-risk programmes counted as EA & community | 14.1 | 0.9 % | 3.0 | 86 % |
-| Global priorities research counted as General x-risk | 14.1 | 0.9 % | 7.6 | 86 % |
-| Generic forecasting counted as GCR (the default before 2026-11-26) | 14.1 | 0.9 % | 5.6 | 84 % |
-| SFF matching pledges left out (the default before 2026-11-26) | 14.1 | 0.9 % | 5.6 | 86 % |
+| Baseline | 17.1 | 1.1 % | 5.6 | 86 % |
+| Multi-hazard orgs (CSER, FHI, GCRI, …) counted as abrupt sunlight reduction & infrastructure collapse | 41.4 | 2.7 % | 5.6 | 86 % |
+| Climate + geoengineering counted as abrupt sunlight reduction & infrastructure collapse | 33.3 | 2.2 % | 5.6 | 86 % |
+| All Unknown money assumed abrupt sunlight reduction & infrastructure collapse | 39.3 | 2.5 % | 9.7 | 86 % |
+| All three together (most generous) | 79.8 | 5.2 % | 9.7 | 86 % |
+| Longview general support counted as General x-risk | 17.1 | 1.1 % | 12.6 | 86 % |
+| Student x-risk programmes counted as EA & community | 17.1 | 1.1 % | 3.0 | 86 % |
+| Global priorities research counted as General x-risk | 17.1 | 1.1 % | 7.6 | 86 % |
+| Generic forecasting counted as GCR (the default before 2026-11-26) | 17.1 | 1.1 % | 5.6 | 84 % |
+| SFF matching pledges left out (the default before 2026-11-26) | 17.1 | 1.1 % | 5.6 | 86 % |
 
 The remaining alternatives (FLI split, regrants, Lightcone, media, mixed field-building, 50/50 splits, FLI duplicates) change no metric by more than about half a percentage point (largest: mixed field-building split 50/50, AI share 2025 −0.5 points) and leave the yearly non-AI, non-bio amount unchanged; full table in `results/sensitivity.csv`.
 
-So the choices do matter for how big the small categories are. The abrupt sunlight reduction & infrastructure collapse total moves by up to ~5× ($14M to $77M), and the yearly amount for all GCR outside AI and bio in 2023–25 ranges from $3.0M to $12.6M, depending on whether student programmes and Longview count. They don't change the overall picture, though. Even in the most generous reading abrupt sunlight reduction & infrastructure collapse gets about 5 % of GCR philanthropy, while AI gets over 80 % in 2025.
+So the choices do matter for how big the small categories are. The abrupt sunlight reduction & infrastructure collapse total moves by up to ~5× ($17M to $80M), and the yearly amount for all GCR outside AI and bio in 2023–25 ranges from $3.0M to $12.6M, depending on whether student programmes and Longview count. They don't change the overall picture, though. Even in the most generous reading abrupt sunlight reduction & infrastructure collapse gets about 5 % of GCR philanthropy, while AI gets over 80 % in 2025.
 
 ## Organizations and staff
 

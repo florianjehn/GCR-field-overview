@@ -5,6 +5,7 @@ from src.classify_grants import (
     add_matching_pledges,
     apply_purpose_overrides,
     apply_url_overrides,
+    classify_archived_coefficient,
     classify_coefficient,
     classify_sff,
     explode_categories,
@@ -171,3 +172,81 @@ def test_matching_pledges_are_counted_in_amount():
     result = add_matching_pledges(grants)
     assert result["amount_usd"].tolist() == [150.0, 0.0]
     assert result["matching_pledge_usd"].tolist() == [50, 0]
+
+
+ARCHIVED = pd.DataFrame(
+    {
+        "slug": ["rutgers-climate", "jo-doe-books", "uncoded-grant"],
+        "title": [
+            "Rutgers University — Nuclear Conflict Climate Modeling",
+            "Jo Doe — Book Distribution",
+            "Someone — Something",
+        ],
+        "recipient": ["Rutgers University", None, "Someone"],
+        "amount_usd": [2982206.0, 2400.0, 10.0],
+        "award_year": [2017, 2022, 2022],
+        "old_category": ["Global Catastrophic Risks", "GCR Capacity Building", "x"],
+        "archive_url": ["https://web.archive.org/a", "https://web.archive.org/b", ""],
+    }
+)
+
+
+def archived_codes(grant_ids):
+    """
+    Builds a manual code table for archived grants.
+
+    Arguments:
+        grant_ids (list): the coded grant ids
+
+    Returns:
+        pandas.DataFrame: one code row per id.
+    """
+    return pd.DataFrame([{"grant_id": grant_id, **CODES} for grant_id in grant_ids])
+
+
+def test_classify_archived_coefficient_keeps_only_coded_grants():
+    """
+    Tests that only coded archived grants enter, with funder, archive link,
+    project description and a recipient taken from the title if missing.
+    """
+    codes = archived_codes(["op-archive-rutgers-climate", "op-archive-jo-doe-books"])
+    coded = classify_archived_coefficient(ARCHIVED, codes).set_index("grant_id")
+    assert list(coded.index) == [
+        "op-archive-rutgers-climate",
+        "op-archive-jo-doe-books",
+    ]
+    rutgers = coded.loc["op-archive-rutgers-climate"]
+    assert rutgers["funder"] == "Coefficient Giving (Open Philanthropy)"
+    assert rutgers["description"] == "Nuclear Conflict Climate Modeling"
+    assert rutgers["source_url"] == "https://web.archive.org/a"
+    assert rutgers["funder_focus_area"] == "Global Catastrophic Risks"
+    assert coded.loc["op-archive-jo-doe-books", "recipient"] == "Jo Doe"
+
+
+def test_classify_archived_coefficient_rejects_unknown_codes():
+    """
+    Tests that a code for a grant not in the archive table raises an error.
+    """
+    with pytest.raises(ValueError):
+        classify_archived_coefficient(ARCHIVED, archived_codes(["op-archive-nope"]))
+
+
+def test_explode_categories_clears_activity_of_out_of_scope_share():
+    """
+    Tests that the EA & community share of a split grant gets activity n/a.
+    """
+    grants = pd.DataFrame(
+        {
+            "category": ["AI=0.5;EA & community=0.5"],
+            "amount_usd": [100.0],
+            "activity": ["Research"],
+            "activity_coding_source": ["LLM-coded"],
+            "activity_confidence": ["high"],
+            "activity_question_id": [""],
+            "activity_rationale": ["x"],
+        }
+    )
+    long = explode_categories(grants).set_index("category")
+    assert long.loc["AI", "activity"] == "Research"
+    assert long.loc["EA & community", "activity"] == "n/a"
+    assert long.loc["EA & community", "activity_rationale"] == ""

@@ -27,7 +27,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.classify_activity import classify_activity, load_activity_inputs
+from src.classify_activity import (
+    ACTIVITY_COLUMNS,
+    classify_activity,
+    is_in_scope,
+    load_activity_inputs,
+)
 
 PROCESSED_DIR = Path("data/processed")
 MANUAL_DIR = Path("data/manual")
@@ -185,6 +190,37 @@ def classify_by_grant_id(grants, manual_codes, description):
     return coded
 
 
+def classify_archived_coefficient(archived, manual_codes):
+    """
+    Adds Open Philanthropy grants that the Coefficient Giving database no
+    longer lists (recovered by src/op_archive.py). Only grants the author
+    coded are included; the source link is the archived grant page.
+
+    Arguments:
+        archived (pandas.DataFrame): op_archived_grants.csv
+        manual_codes (pandas.DataFrame): codes keyed by "op-archive-<slug>"
+
+    Returns:
+        pandas.DataFrame: the coded grants in the output layout.
+    """
+    grants = archived.assign(grant_id="op-archive-" + archived["slug"])
+    coded = grants.merge(
+        manual_codes[["grant_id"] + CODE_COLUMNS], on="grant_id", how="inner"
+    )
+    unmatched = set(manual_codes["grant_id"]) - set(coded["grant_id"])
+    if unmatched:
+        raise ValueError(f"Codes without an archived grant: {sorted(unmatched)[:5]}")
+    title_parts = coded["title"].str.split(r"\s[—–]\s", n=1, regex=True)
+    return coded.assign(
+        funder="Coefficient Giving (Open Philanthropy)",
+        recipient=coded["recipient"].fillna(title_parts.str[0]),
+        description=title_parts.str[-1],
+        matching_pledge_usd=0,
+        funder_focus_area=coded["old_category"],
+        source_url=coded["archive_url"],
+    )
+
+
 def load_ltff_and_fli():
     """
     Loads and classifies LTFF and FLI grants.
@@ -241,6 +277,29 @@ def explode_categories(grants):
     long["share"] = long["category"].str[1]
     long["category"] = long["category"].str[0]
     long["amount_usd_share"] = long["amount_usd"] * long["share"]
+    return clear_out_of_scope_activity(long)
+
+
+def clear_out_of_scope_activity(long):
+    """
+    Sets the activity of out-of-scope category shares to "n/a".
+
+    A grant split between a GCR category and, say, EA & community carries
+    one activity code; it applies only to the GCR share.
+
+    Arguments:
+        long (pandas.DataFrame): one row per grant and category share
+
+    Returns:
+        pandas.DataFrame: the rows, with activity columns cleared where the
+            share's category is out of scope.
+    """
+    if "activity" not in long:
+        return long
+    long = long.copy()
+    out = ~long["category"].map(is_in_scope)
+    long.loc[out, ACTIVITY_COLUMNS] = ""
+    long.loc[out, "activity"] = "n/a"
     return long
 
 
@@ -297,7 +356,11 @@ def main():
         load_csv(MANUAL_DIR / "sff_manual_codes.csv"),
         load_csv(MANUAL_DIR / "sff_purpose_overrides.csv"),
     )
-    frames = [coefficient, sff] + load_ltff_and_fli()
+    archived = classify_archived_coefficient(
+        load_csv(PROCESSED_DIR / "op_archived_grants.csv"),
+        load_csv(MANUAL_DIR / "coefficient_archived_codes.csv"),
+    )
+    frames = [coefficient, archived, sff] + load_ltff_and_fli()
     combined = pd.concat([frame[OUTPUT_COLUMNS] for frame in frames], ignore_index=True)
     combined = apply_url_overrides(
         combined, load_csv(MANUAL_DIR / "source_url_overrides.csv")

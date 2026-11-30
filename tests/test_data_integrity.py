@@ -104,6 +104,7 @@ def test_activity_only_for_gcr_grants():
     "file_name, funder",
     [
         ("coefficient_manual_codes.csv", "Coefficient"),
+        ("coefficient_archived_codes.csv", "Coefficient"),
         ("ltff_manual_codes.csv", "Long-Term"),
         ("fli_manual_codes.csv", "Future of Life"),
     ],
